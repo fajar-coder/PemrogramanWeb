@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/GuestBook.php';
 
+header('X-Content-Type-Options: nosniff');
+header('X-Frame-Options: SAMEORIGIN');
+header('Referrer-Policy: strict-origin-when-cross-origin');
+
 if (session_status() === PHP_SESSION_NONE) {
     session_set_cookie_params([
         'lifetime' => 0,
@@ -22,13 +26,35 @@ function e(string $value): string
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+/**
+ * Memformat stempel waktu SQL menjadi tampilan yang mudah dibaca.
+ */
+function formatTanggalKirim(string $rawDateTime): string
+{
+    $timestamp = strtotime($rawDateTime);
+    if ($timestamp === false) {
+        return $rawDateTime;
+    }
+
+    return date('d M Y, H:i', $timestamp);
+}
+
 if (empty($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-$guestBook = new GuestBook();
+$guestBook = null;
+$dbError   = null;
+$entries   = [];
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+try {
+    $guestBook = new GuestBook();
+} catch (PDOException $exception) {
+    error_log('Koneksi PDO GuestBook gagal: ' . $exception->getMessage());
+    $dbError = 'Layanan basis data sedang tidak tersedia. Pastikan layanan MySQL aktif dan coba kembali.';
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $guestBook instanceof GuestBook) {
     $submittedToken = isset($_POST['csrf_token']) && is_string($_POST['csrf_token'])
         ? $_POST['csrf_token']
         : '';
@@ -58,11 +84,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
-    $guestBook->addEntry($nama, $email, $pesan);
-
-    // Rotasi token CSRF setelah transaksi berhasil
-    $_SESSION['csrf_token']    = bin2hex(random_bytes(32));
-    $_SESSION['flash_success'] = 'Terima kasih! Pesan buku tamu Anda berhasil disimpan ke basis data.';
+    try {
+        $guestBook->addEntry($nama, $email, $pesan);
+        $_SESSION['csrf_token']    = bin2hex(random_bytes(32));
+        $_SESSION['flash_success'] = 'Terima kasih! Pesan buku tamu Anda berhasil disimpan ke basis data.';
+    } catch (PDOException $exception) {
+        error_log('Gagal menyimpan entri GuestBook: ' . $exception->getMessage());
+        $_SESSION['flash_errors'] = [
+            'database' => 'Terjadi gangguan saat menyimpan pesan ke basis data.',
+        ];
+        $_SESSION['flash_old'] = [
+            'nama'  => $nama,
+            'email' => $email,
+            'pesan' => $pesan,
+        ];
+    }
 
     header('Location: guestbook.php', true, 303);
     exit;
@@ -80,7 +116,18 @@ $oldInput = isset($_SESSION['flash_old']) && is_array($_SESSION['flash_old'])
 
 unset($_SESSION['flash_success'], $_SESSION['flash_errors'], $_SESSION['flash_old']);
 
-$entries = $guestBook->getAllEntries();
+if ($dbError !== null) {
+    $flashErrors['database'] = $dbError;
+}
+
+if ($guestBook instanceof GuestBook) {
+    try {
+        $entries = $guestBook->getAllEntries();
+    } catch (PDOException $exception) {
+        error_log('Gagal mengambil daftar entri GuestBook: ' . $exception->getMessage());
+        $flashErrors['database'] = 'Gagal memuat daftar pesan dari basis data.';
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -231,6 +278,13 @@ $entries = $guestBook->getAllEntries();
             resize: vertical;
         }
 
+        .field-hint {
+            display: block;
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+            margin-top: 0.25rem;
+        }
+
         .field-error {
             display: block;
             color: var(--danger);
@@ -275,6 +329,16 @@ $entries = $guestBook->getAllEntries();
             background-color: #f8fafc;
             font-weight: 600;
             color: var(--text-secondary);
+        }
+
+        .col-no {
+            width: 52px;
+        }
+
+        .col-date {
+            white-space: nowrap;
+            color: var(--text-secondary);
+            font-size: 0.86rem;
         }
 
         .empty-state {
@@ -365,6 +429,7 @@ $entries = $guestBook->getAllEntries();
                             minlength="5"
                             required
                         ><?= e((string) ($oldInput['pesan'] ?? '')) ?></textarea>
+                        <span class="field-hint">Minimal 5 karakter (spasi di awal dan akhir tidak dihitung).</span>
                         <?php if (isset($flashErrors['pesan'])): ?>
                             <span class="field-error"><?= e((string) $flashErrors['pesan']) ?></span>
                         <?php endif; ?>
@@ -381,7 +446,7 @@ $entries = $guestBook->getAllEntries();
                 <table>
                     <thead>
                         <tr>
-                            <th>No</th>
+                            <th class="col-no">No</th>
                             <th>Nama</th>
                             <th>Email</th>
                             <th>Pesan</th>
@@ -400,7 +465,7 @@ $entries = $guestBook->getAllEntries();
                                     <td><?= e((string) $entry['nama']) ?></td>
                                     <td><?= e((string) $entry['email']) ?></td>
                                     <td><?= nl2br(e((string) $entry['pesan'])) ?></td>
-                                    <td><?= e((string) $entry['tanggal_kirim']) ?></td>
+                                    <td class="col-date"><?= e(formatTanggalKirim((string) $entry['tanggal_kirim'])) ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         <?php endif; ?>
