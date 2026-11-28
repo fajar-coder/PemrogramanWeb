@@ -8,7 +8,6 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-// Inisialisasi saldo dan riwayat transaksi di sesi jika belum ada
 if (!isset($_SESSION['balance']) || !is_numeric($_SESSION['balance'])) {
     $_SESSION['balance'] = 0.0;
 }
@@ -17,7 +16,6 @@ if (!isset($_SESSION['transactions']) || !is_array($_SESSION['transactions'])) {
     $_SESSION['transactions'] = [];
 }
 
-// Pembuatan token CSRF yang aman secara kriptografis
 if (empty($_SESSION['csrf_token']) || !is_string($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
@@ -33,8 +31,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $feedbackMessage = 'Permintaan ditolak: token CSRF tidak valid.';
         $feedbackType = 'error';
     } else {
-        $feedbackMessage = 'Token CSRF terverifikasi. Siap memproses transaksi.';
-        $feedbackType = 'success';
+        $rawType = strtolower(trim((string) ($_POST['type'] ?? '')));
+        $rawAmount = str_replace(',', '.', trim((string) ($_POST['amount'] ?? '')));
+
+        // Validasi jenis transaksi menggunakan ekspresi match
+        $validatedType = match ($rawType) {
+            'deposit' => 'deposit',
+            'withdraw' => 'withdraw',
+            default => null,
+        };
+
+        // Validasi jumlah transaksi sebagai angka desimal positif
+        $validatedAmount = filter_var($rawAmount, FILTER_VALIDATE_FLOAT);
+
+        if ($validatedType === null) {
+            $feedbackMessage = 'Jenis transaksi tidak valid. Pilih Deposit atau Penarikan.';
+            $feedbackType = 'error';
+        } elseif ($validatedAmount === false || !is_finite($validatedAmount) || $validatedAmount <= 0.0) {
+            $feedbackMessage = 'Jumlah transaksi harus berupa angka desimal positif yang valid.';
+            $feedbackType = 'error';
+        } else {
+            try {
+                $transactionId = 'TRX-' . strtoupper(bin2hex(random_bytes(4)));
+                $transaction = new Transaction($transactionId, $validatedType, round($validatedAmount, 2));
+                $transaction->process();
+
+                $record = $transaction->toArray();
+                $record['created_at'] = date('Y-m-d H:i:s');
+                array_unshift($_SESSION['transactions'], $record);
+
+                $label = match ($validatedType) {
+                    'deposit' => 'Deposit',
+                    'withdraw' => 'Penarikan',
+                };
+
+                $feedbackMessage = sprintf(
+                    'Transaksi %s sebesar Rp %s berhasil diproses.',
+                    $label,
+                    number_format($transaction->getAmount(), 2, ',', '.')
+                );
+                $feedbackType = 'success';
+            } catch (RuntimeException | InvalidArgumentException $e) {
+                $feedbackMessage = $e->getMessage();
+                $feedbackType = 'error';
+            }
+        }
     }
 }
 ?>
