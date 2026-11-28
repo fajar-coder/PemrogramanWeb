@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Portal Jurnal Ilmiah Fakultas Teknik - Publikasi Riset dan Artikel Akademik">
+  <title>Portal Jurnal Ilmiah Fakultas Teknik</title>
+
+  <!-- Integrasi Bootstrap 5.3.3 CSS via CDN dengan atribut integrity -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+    integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+    crossorigin="anonymous"
+  >
+
+  <!-- Stylesheet Kustom Tugas Modul 4 -->
+  <link rel="stylesheet" href="04-tugas-style.css">
+</head>
+<body>
+
+  <!-- =========================================================
+       HEADER & BILAH NAVIGASI DINAMIS (FLEXBOX MURNI)
+       ========================================================= -->
+  <header class="site-header">
+    <div class="header-container">
+      <div class="brand-group">
+        <div class="brand-badge" aria-hidden="true">JITI</div>
+        <div class="brand-text">
+          <h1 class="site-title">Jurnal Ilmiah Teknik &amp; Informatika</h1>
+          <p class="site-subtitle">Portal Publikasi Riset Fakultas Teknik &bull; e-ISSN 2987-4120</p>
+        </div>
+      </div>
+
+      <nav class="main-nav" aria-label="Navigasi Utama Portal">
+        <ul class="nav-list">
+          <li><a href="#beranda" class="nav-link-custom active" aria-current="page">Beranda</a></li>
+          <li><a href="#daftar-artikel" class="nav-link-custom">Terbitan Terkini</a></li>
+          <li><a href="#arsip" class="nav-link-custom">Arsip Volume</a></li>
+          <li><a href="#panduan" class="nav-link-custom">Panduan Penulis</a></li>
+          <li><a href="#tentang" class="nav-link-custom">Dewan Redaksi</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       LAYOUT UTAMA MULTI-KOLOM (CSS GRID KUSTOM)
+       ========================================================= -->
+  <main id="beranda" class="portal-grid">
+
+    <!-- KOLOM KIRI (200px pada layar >= 992px): Navigasi Bidang Ilmu & Filter -->
+    <aside class="sidebar-kiri" aria-label="Kategori Bidang Ilmu">
+      <div class="panel-box">
+        <h2 class="panel-heading">Bidang Ilmu</h2>
+        <ul class="kategori-list">
+          <li>
+            <a href="#daftar-artikel" class="kategori-item active">
+              <span>Semua Bidang</span>
+              <span class="badge rounded-pill text-bg-primary">6</span>
+            </a>
+          </li>
+          <li>
+            <a href="#daftar-artikel" class="kategori-item">
+              <span>Kecerdasan Buatan</span>
+              <span class="badge rounded-pill text-bg-light text-dark border">2</span>
+            </a>
+          </li>
+          <li>
+            <a href="#daftar-artikel" class="kategori-item">
+              <span>Rekayasa Perangkat Lunak</span>
+              <span class="badge rounded-pill text-bg-light text-dark border">1</span>
+            </a>
+          </li>
+          <li>
+            <a href="#daftar-artikel" class="kategori-item">
+              <span>Keamanan Siber</span>
+              <span class="badge rounded-pill text-bg-light text-dark border">1</span>
+            </a>
+          </li>
+          <li>
+            <a href="#daftar-artikel" class="kategori-item">
+              <span>Sistem Tertanam &amp; IoT</span>
+              <span class="badge rounded-pill text-bg-light text-dark border">1</span>
+            </a>
+          </li>
+          <li>
+            <a href="#daftar-artikel" class="kategori-item">
+              <span>Sains Data</span>
+              <span class="badge rounded-pill text-bg-light text-dark border">1</span>
+            </a>
+          </li>
+        </ul>
+      </div>
+
+      <div id="arsip" class="panel-box mt-3">
+        <h2 class="panel-heading">Arsip Terbitan</h2>
+        <ul class="arsip-list">
+          <li><a href="#daftar-artikel">Vol. 8 No. 2 (Nov 2026)</a></li>
+          <li><a href="#daftar-artikel">Vol. 8 No. 1 (Mei 2026)</a></li>
+          <li><a href="#daftar-artikel">Vol. 7 No. 2 (Nov 2025)</a></li>
+          <li><a href="#daftar-artikel">Vol. 7 No. 1 (Mei 2025)</a></li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- KOLOM TENGAH (Fleksibel 1fr): Daftar Artikel dengan Micro-Grid -->
+    <section id="daftar-artikel" class="konten-artikel" aria-labelledby="judul-daftar-artikel">
+      <div class="section-banner">
+        <div>
+          <span class="badge text-bg-success mb-1">Open Access &bull; Peer-Reviewed</span>
+          <h2 id="judul-daftar-artikel" class="section-title">Artikel Terbitan Volume 8 Nomor 2 (2026)</h2>
+        </div>
+        <p class="section-meta mb-0">Menampilkan <strong>6</strong> artikel terpilih</p>
+      </div>
+
+      <!-- Micro-Grid menggunakan repeat(auto-fit, minmax(260px, 1fr)) -->
+      <div class="artikel-micro-grid">
+
+        <!-- Kartu Artikel 1 -->
+        <article class="card artikel-card h-100 shadow-sm">
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge bg-primary-subtle text-primary-emphasis">Kecerdasan Buatan</span>
+              <small class="text-muted">Hal. 101–112</small>
+            </div>
+            <h3 class="card-title h6 fw-bold">
+              Klasifikasi Citra Biota Laut Berbasis Convolutional Neural Network untuk Pemantauan Ekosistem Pesisir
+            </h3>
+            <p class="card-subtitle mb-2 text-muted small">
+              A. Rahman, S. Nurhaliza, M. Fadli
+            </p>
+            <p class="card-text small text-secondary flex-grow-1">
+              Penelitian ini mengevaluasi arsitektur MobileNetV3 dan ResNet50 dalam mengidentifikasi spesies makroalga secara otomatis dengan akurasi validasi 94,2%.
+            </p>
+            <div class="artikel-footer pt-2 mt-2 border-top d-flex justify-content-between align-items-center">
+              <code class="small text-muted">DOI: 10.25042/jiti.v8i2.01</code>
+              <a href="#artikel-1" class="btn btn-sm btn-outline-primary">Baca PDF</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Kartu Artikel 2 -->
+        <article class="card artikel-card h-100 shadow-sm">
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge bg-info-subtle text-info-emphasis">Sistem Tertanam &amp; IoT</span>
+              <small class="text-muted">Hal. 113–124</small>
+            </div>
+            <h3 class="card-title h6 fw-bold">
+              Rancang Bangun Sistem Telemetri Kualitas Air Tambak Udang Berbasis ESP32 dan Protokol MQTT
+            </h3>
+            <p class="card-subtitle mb-2 text-muted small">
+              D. Pratama, R. Wijaya, K. Hasanuddin
+            </p>
+            <p class="card-text small text-secondary flex-grow-1">
+              Implementasi node sensor multiparameter (pH, suhu, salinitas) berdaya rendah dengan mekanisme pencatatan lokal SD Card dan peringatan dini waktu nyata.
+            </p>
+            <div class="artikel-footer pt-2 mt-2 border-top d-flex justify-content-between align-items-center">
+              <code class="small text-muted">DOI: 10.25042/jiti.v8i2.02</code>
+              <a href="#artikel-2" class="btn btn-sm btn-outline-primary">Baca PDF</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Kartu Artikel 3 -->
+        <article class="card artikel-card h-100 shadow-sm">
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge bg-warning-subtle text-warning-emphasis">Sains Data</span>
+              <small class="text-muted">Hal. 125–136</small>
+            </div>
+            <h3 class="card-title h6 fw-bold">
+              Analisis Sentimen Ulasan Layanan Keuangan Digital Berbahasa Indonesia Menggunakan IndoBERT
+            </h3>
+            <p class="card-subtitle mb-2 text-muted small">
+              N. Aulia, H. Setiawan
+            </p>
+            <p class="card-text small text-secondary flex-grow-1">
+              Fine-tuning model bahasa pra-latih IndoBERT pada 13.500 ulasan pengguna aplikasi dompet digital untuk memetakan keluhan transaksi dan stabilitas sistem.
+            </p>
+            <div class="artikel-footer pt-2 mt-2 border-top d-flex justify-content-between align-items-center">
+              <code class="small text-muted">DOI: 10.25042/jiti.v8i2.03</code>
+              <a href="#artikel-3" class="btn btn-sm btn-outline-primary">Baca PDF</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Kartu Artikel 4 -->
+        <article class="card artikel-card h-100 shadow-sm">
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge bg-danger-subtle text-danger-emphasis">Keamanan Siber</span>
+              <small class="text-muted">Hal. 137–148</small>
+            </div>
+            <h3 class="card-title h6 fw-bold">
+              Deteksi Anomali Lalu Lintas Jaringan Kampus Menggunakan Ensemble Isolation Forest dan Autoencoder
+            </h3>
+            <p class="card-subtitle mb-2 text-muted small">
+              T. Hidayat, F. Ramadhani, B. Santoso
+            </p>
+            <p class="card-text small text-secondary flex-grow-1">
+              Pendekatan deteksi intrusi tanpa pengawasan untuk mengidentifikasi pola pemindaian port dan serangan DDoS dengan tingkat false-positive di bawah 1,8%.
+            </p>
+            <div class="artikel-footer pt-2 mt-2 border-top d-flex justify-content-between align-items-center">
+              <code class="small text-muted">DOI: 10.25042/jiti.v8i2.04</code>
+              <a href="#artikel-4" class="btn btn-sm btn-outline-primary">Baca PDF</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Kartu Artikel 5 -->
+        <article class="card artikel-card h-100 shadow-sm">
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge bg-success-subtle text-success-emphasis">Rekayasa Perangkat Lunak</span>
+              <small class="text-muted">Hal. 149–160</small>
+            </div>
+            <h3 class="card-title h6 fw-bold">
+              Optimasi Arsitektur Microservices dan Strategi Caching Redis pada Sistem Informasi Akademik
+            </h3>
+            <p class="card-subtitle mb-2 text-muted small">
+              L. Permatasari, Y. Kusuma
+            </p>
+            <p class="card-text small text-secondary flex-grow-1">
+              Evaluasi latensi kueri dan throughput API saat periode pengisian kartu rencana studi menggunakan pola CQRS serta distribusi beban kontainer.
+            </p>
+            <div class="artikel-footer pt-2 mt-2 border-top d-flex justify-content-between align-items-center">
+              <code class="small text-muted">DOI: 10.25042/jiti.v8i2.05</code>
+              <a href="#artikel-5" class="btn btn-sm btn-outline-primary">Baca PDF</a>
+            </div>
+          </div>
+        </article>
+
+        <!-- Kartu Artikel 6 -->
+        <article class="card artikel-card h-100 shadow-sm">
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="badge bg-primary-subtle text-primary-emphasis">Kecerdasan Buatan</span>
+              <small class="text-muted">Hal. 161–172</small>
+            </div>
+            <h3 class="card-title h6 fw-bold">
+              Interpretabilitas Model Gradient Boosting pada Prediksi Risiko Stunting Wilayah Pesisir
+            </h3>
+            <p class="card-subtitle mb-2 text-muted small">
+              E. Parasak, R. Maharani, S. Anwar
+            </p>
+            <p class="card-text small text-secondary flex-grow-1">
+              Penerapan nilai SHAP (SHapley Additive exPlanations) pada model XGBoost untuk memetakan faktor sanitasi dan gizi yang paling berpengaruh secara lokal.
+            </p>
+            <div class="artikel-footer pt-2 mt-2 border-top d-flex justify-content-between align-items-center">
+              <code class="small text-muted">DOI: 10.25042/jiti.v8i2.06</code>
+              <a href="#artikel-6" class="btn btn-sm btn-outline-primary">Baca PDF</a>
+            </div>
+          </div>
+        </article>
+
+      </div>
+    </section>
+
+    <!-- KOLOM KANAN (220px pada >= 992px, turun ke bawah pada tablet): Info & Pengumuman -->
+    <aside id="panduan" class="sidebar-kanan" aria-label="Informasi Jurnal dan Pengumuman">
+      <div class="panel-box highlight-box">
+        <h2 class="panel-heading">Call for Papers</h2>
+        <p class="small text-secondary mb-2">
+          Penerimaan naskah untuk <strong>Vol. 9 No. 1 (Mei 2027)</strong> telah dibuka bagi peneliti dan akademisi.
+        </p>
+        <ul class="list-unstyled small mb-3">
+          <li><strong>Batas Kirim:</strong> 15 Maret 2027</li>
+          <li><strong>Review:</strong> Double-Blind</li>
+          <li><strong>Biaya APC:</strong> Rp 0 (Gratis)</li>
+        </ul>
+        <a href="#submit-naskah" class="btn btn-primary btn-sm w-100">Kirim Naskah</a>
+      </div>
+
+      <div class="panel-box mt-3">
+        <h2 class="panel-heading">Terindeks Oleh</h2>
+        <div class="indeks-badges">
+          <span class="badge text-bg-secondary">SINTA 2</span>
+          <span class="badge text-bg-secondary">GARUDA</span>
+          <span class="badge text-bg-secondary">Google Scholar</span>
+          <span class="badge text-bg-secondary">Crossref DOI</span>
+          <span class="badge text-bg-secondary">DOAJ</span>
+        </div>
+      </div>
+
+      <div class="panel-box mt-3">
+        <h2 class="panel-heading">Statistik Jurnal</h2>
+        <dl class="statistik-list mb-0 small">
+          <div class="d-flex justify-content-between">
+            <dt class="fw-normal text-muted">Acceptance Rate</dt>
+            <dd class="fw-semibold mb-1">28%</dd>
+          </div>
+          <div class="d-flex justify-content-between">
+            <dt class="fw-normal text-muted">Waktu Review</dt>
+            <dd class="fw-semibold mb-1">4 Minggu</dd>
+          </div>
+          <div class="d-flex justify-content-between">
+            <dt class="fw-normal text-muted">Total Sitasi</dt>
+            <dd class="fw-semibold mb-0">1.420</dd>
+          </div>
+        </dl>
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- =========================================================
+       FOOTER PORTAL
+       ========================================================= -->
+  <footer id="tentang" class="site-footer">
+    <div class="footer-container">
+      <p class="mb-1 fw-semibold">Jurnal Ilmiah Teknik &amp; Informatika (JITI) — Fakultas Teknik</p>
+      <p class="mb-0 small text-light-emphasis">
+        Diterbitkan secara berkala di bawah lisensi Creative Commons Attribution 4.0 International (CC BY 4.0).
+      </p>
+    </div>
+  </footer>
+
+  <!-- Integrasi Bootstrap 5.3.3 JS Bundle via CDN dengan atribut integrity -->
+  <script
+    src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+    integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz"
+    crossorigin="anonymous"
+  ></script>
+</body>
+</html>
