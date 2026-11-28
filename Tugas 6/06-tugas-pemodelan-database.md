@@ -95,3 +95,72 @@ Pada kondisi awal, seluruh catatan peminjaman dicatat dalam satu lembar log tung
 3. **`buku`** (`isbn` PK, `id_penerbit` FK, `judul_buku`, `penulis`, `tahun_terbit`, `kategori`, `stok_tersedia`)
 4. **`peminjaman`** (`kode_pinjam` PK, `nim` FK, `tgl_pinjam`, `tgl_jatuh_tempo`, `keterangan`)
 5. **`detail_peminjaman`** (`id_detail` PK, `kode_pinjam` FK, `isbn` FK, `qty_pinjam`, `tgl_kembali`, `status_kembali`, `denda`)
+
+---
+
+## 4. Rancangan Skema Tabel Akhir (3NF)
+
+### 4.1 Tabel `mahasiswa`
+
+Menyimpan data identitas mahasiswa terdaftar yang berhak melakukan peminjaman koleksi perpustakaan.
+
+| Nama Kolom | Tipe Data | Panjang / Nilai | Key | Null | Default | Keterangan |
+| :--- | :--- | :--- | :---: | :---: | :--- | :--- |
+| `nim` | `VARCHAR` | `15` | `PK` | `NOT NULL` | — | Nomor Induk Mahasiswa (unik) |
+| `nama_mahasiswa` | `VARCHAR` | `100` | — | `NOT NULL` | — | Nama lengkap mahasiswa |
+| `email_mahasiswa` | `VARCHAR` | `100` | `UK` | `NOT NULL` | — | Email institusi mahasiswa |
+| `prodi` | `VARCHAR` | `80` | — | `NOT NULL` | — | Program studi mahasiswa |
+| `angkatan` | `YEAR` | `4` | — | `NOT NULL` | — | Tahun masuk angkatan |
+| `status_aktif` | `ENUM` | `'Aktif', 'Cuti', 'Nonaktif'` | — | `NOT NULL` | `'Aktif'` | Status keaktifan akademik |
+
+### 4.2 Tabel `penerbit`
+
+Menyimpan master data penerbit buku untuk mencegah duplikasi informasi penerbit pada tabel katalog buku.
+
+| Nama Kolom | Tipe Data | Panjang / Nilai | Key | Null | Default | Keterangan |
+| :--- | :--- | :--- | :---: | :---: | :--- | :--- |
+| `id_penerbit` | `INT UNSIGNED` | — | `PK` | `NOT NULL` | `AUTO_INCREMENT` | ID unik penerbit |
+| `nama_penerbit` | `VARCHAR` | `100` | — | `NOT NULL` | — | Nama resmi penerbit |
+| `kota_penerbit` | `VARCHAR` | `60` | — | `NOT NULL` | — | Kota domisili penerbit |
+| `email_penerbit` | `VARCHAR` | `100` | — | `NULL` | `NULL` | Alamat email kontak penerbit |
+| `no_telepon` | `VARCHAR` | `20` | — | `NULL` | `NULL` | Nomor telepon kantor penerbit |
+
+### 4.3 Tabel `buku`
+
+Menyimpan katalog koleksi buku perpustakaan beserta referensi penerbit dan jumlah eksemplar yang tersedia.
+
+| Nama Kolom | Tipe Data | Panjang / Nilai | Key | Null | Default | Keterangan |
+| :--- | :--- | :--- | :---: | :---: | :--- | :--- |
+| `isbn` | `CHAR` | `13` | `PK` | `NOT NULL` | — | Kode standar ISBN-13 buku |
+| `id_penerbit` | `INT UNSIGNED` | — | `FK` | `NOT NULL` | — | Referensi ke `penerbit(id_penerbit)` |
+| `judul_buku` | `VARCHAR` | `150` | — | `NOT NULL` | — | Judul lengkap buku |
+| `penulis` | `VARCHAR` | `120` | — | `NOT NULL` | — | Nama penulis atau tim penulis |
+| `tahun_terbit` | `YEAR` | `4` | — | `NOT NULL` | — | Tahun publikasi buku |
+| `kategori` | `VARCHAR` | `50` | — | `NOT NULL` | — | Kategori keilmuan (mis. Informatika) |
+| `stok_tersedia` | `INT UNSIGNED` | — | — | `NOT NULL` | `0` | Jumlah eksemplar siap pinjam |
+
+### 4.4 Tabel `peminjaman`
+
+Menyimpan data utama (*header*) transaksi peminjaman oleh mahasiswa.
+
+| Nama Kolom | Tipe Data | Panjang / Nilai | Key | Null | Default | Keterangan |
+| :--- | :--- | :--- | :---: | :---: | :--- | :--- |
+| `kode_pinjam` | `VARCHAR` | `20` | `PK` | `NOT NULL` | — | Kode unik transaksi (mis. `PJM-20260928-001`) |
+| `nim` | `VARCHAR` | `15` | `FK` | `NOT NULL` | — | Referensi ke `mahasiswa(nim)` |
+| `tgl_pinjam` | `DATE` | — | — | `NOT NULL` | — | Tanggal transaksi peminjaman dilakukan |
+| `tgl_jatuh_tempo` | `DATE` | — | — | `NOT NULL` | — | Batas akhir pengembalian buku |
+| `keterangan` | `VARCHAR` | `255` | — | `NULL` | `NULL` | Catatan tambahan petugas perpustakaan |
+
+### 4.5 Tabel `detail_peminjaman`
+
+Menyimpan rincian setiap judul buku yang dipinjam dalam suatu transaksi sekaligus riwayat pengembalian dan denda keterlambatan.
+
+| Nama Kolom | Tipe Data | Panjang / Nilai | Key | Null | Default | Keterangan |
+| :--- | :--- | :--- | :---: | :---: | :--- | :--- |
+| `id_detail` | `INT UNSIGNED` | — | `PK` | `NOT NULL` | `AUTO_INCREMENT` | ID unik baris detail transaksi |
+| `kode_pinjam` | `VARCHAR` | `20` | `FK` | `NOT NULL` | — | Referensi ke `peminjaman(kode_pinjam)` |
+| `isbn` | `CHAR` | `13` | `FK` | `NOT NULL` | — | Referensi ke `buku(isbn)` |
+| `qty_pinjam` | `TINYINT UNSIGNED` | — | — | `NOT NULL` | `1` | Jumlah eksemplar buku yang dipinjam |
+| `tgl_kembali` | `DATE` | — | — | `NULL` | `NULL` | Tanggal aktual buku dikembalikan |
+| `status_kembali` | `ENUM` | `'Dipinjam', 'Kembali', 'Terlambat', 'Hilang'` | — | `NOT NULL` | `'Dipinjam'` | Status sirkulasi item buku |
+| `denda` | `DECIMAL` | `10,2` | — | `NOT NULL` | `0.00` | Nominal denda keterlambatan/kerusakan (Rp) |
