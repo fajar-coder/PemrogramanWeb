@@ -1,0 +1,350 @@
+/* ==========================================================================
+   04-tugas-style.css
+   Stylesheet Prototipe Portal Jurnal Ilmiah Multi-Kolom
+   ========================================================================== */
+
+/* 1. VARIABEL TEMA & PENGATURAN DASAR */
+:root {
+  --warna-utama: #0f2942;
+  --warna-aksen: #1d4ed8;
+  --warna-aksen-hover: #1e40af;
+  --warna-latar: #f1f5f9;
+  --warna-permukaan: #ffffff;
+  --warna-teks: #1e293b;
+  --warna-teks-sekunder: #475569;
+  --warna-garis: #cbd5e1;
+  --radius-panel: 0.5rem;
+  --jarak-grid: 1.25rem;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background-color: var(--warna-latar);
+  color: var(--warna-teks);
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* ==========================================================================
+   2. HEADER & BILAH NAVIGASI DINAMIS (FLEXBOX MURNI)
+   - Pada ponsel (< 768px): bertumpuk vertikal
+   - Pada tablet & desktop (>= 768px): sejajar horizontal
+   ========================================================================== */
+.site-header {
+  background-color: var(--warna-utama);
+  color: #ffffff;
+  position: sticky;
+  top: 0;
+  z-index: 1020;
+  box-shadow: 0 2px 8px rgba(15, 41, 66, 0.18);
+}
+
+.header-container {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0.875rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.875rem;
+}
+
+.brand-group {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.brand-badge {
+  background-color: var(--warna-aksen);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 0.95rem;
+  letter-spacing: 0.05em;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.375rem;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.site-title {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.site-subtitle {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+  color: #cbd5e1;
+}
+
+.main-nav {
+  width: 100%;
+}
+
+/* Tautan navigasi merapat vertikal secara default (mode ponsel) */
+.nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+}
+
+.nav-link-custom {
+  display: block;
+  padding: 0.45rem 0.75rem;
+  color: #e2e8f0;
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 500;
+  border-radius: 0.375rem;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.nav-link-custom:hover,
+.nav-link-custom:focus-visible {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.nav-link-custom.active {
+  background-color: var(--warna-aksen);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   3. LAYOUT UTAMA MULTI-KOLOM (CSS GRID KUSTOM)
+   - Ponsel (< 768px): 1 kolom penuh
+   - Tablet (768px - 991.98px): sidebar 200px + konten utama, kolom kanan turun ke bawah
+   - Desktop (>= 992px): sidebar 200px + konten fleksibel + kolom kanan 220px
+   ========================================================================== */
+.portal-grid {
+  width: 100%;
+  max-width: 1440px;
+  margin: 1.5rem auto;
+  padding: 0 1.25rem;
+  flex: 1;
+
+  /* Default Ponsel: seluruh layout bertumpuk satu kolom */
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--jarak-grid);
+  align-items: start;
+}
+
+/* Styling Panel Sidebar Kiri & Kanan */
+.panel-box {
+  background-color: var(--warna-permukaan);
+  border: 1px solid var(--warna-garis);
+  border-radius: var(--radius-panel);
+  padding: 1rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.highlight-box {
+  border-top: 3px solid var(--warna-aksen);
+}
+
+.panel-heading {
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--warna-utama);
+  margin: 0 0 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--warna-garis);
+}
+
+.kategori-list,
+.arsip-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.kategori-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.55rem;
+  border-radius: 0.375rem;
+  text-decoration: none;
+  color: var(--warna-teks);
+  font-size: 0.85rem;
+  transition: background-color 0.15s ease;
+}
+
+.kategori-item:hover {
+  background-color: #e2e8f0;
+}
+
+.kategori-item.active {
+  background-color: #dbeafe;
+  color: var(--warna-utama);
+  font-weight: 600;
+}
+
+.arsip-list a {
+  display: block;
+  padding: 0.3rem 0.4rem;
+  font-size: 0.85rem;
+  color: var(--warna-aksen);
+  text-decoration: none;
+  border-radius: 0.25rem;
+}
+
+.arsip-list a:hover {
+  text-decoration: underline;
+  background-color: #f8fafc;
+}
+
+.indeks-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+/* ==========================================================================
+   4. KOLOM TENGAH & MICRO-GRID KARTU ARTIKEL BOOTSTRAP
+   Menggunakan repeat(auto-fit, minmax(..., 1fr))
+   ========================================================================== */
+.konten-artikel {
+  min-width: 0; /* Mencegah overflow pada track CSS Grid */
+}
+
+.section-banner {
+  background-color: var(--warna-permukaan);
+  border: 1px solid var(--warna-garis);
+  border-radius: var(--radius-panel);
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--warna-utama);
+}
+
+.section-meta {
+  font-size: 0.85rem;
+  color: var(--warna-teks-sekunder);
+}
+
+/* Micro-grid wajib dengan repeat auto-fit dan minmax */
+.artikel-micro-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.15rem;
+}
+
+.artikel-card {
+  border: 1px solid var(--warna-garis);
+  border-radius: var(--radius-panel);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.artikel-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 18px rgba(15, 41, 66, 0.08) !important;
+}
+
+/* ==========================================================================
+   5. FOOTER PORTAL
+   ========================================================================== */
+.site-footer {
+  background-color: var(--warna-utama);
+  color: #f8fafc;
+  margin-top: 2rem;
+  padding: 1.25rem;
+  text-align: center;
+}
+
+.footer-container {
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+/* ==========================================================================
+   6. MEDIA QUERIES RESPONSIF (TABLET & DESKTOP)
+   ========================================================================== */
+
+/* Mode Tablet (>= 768px hingga 991.98px) */
+@media (min-width: 768px) {
+  .header-container {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .main-nav {
+    width: auto;
+  }
+
+  .nav-list {
+    flex-direction: row;
+    align-items: center;
+    width: auto;
+    gap: 0.4rem;
+  }
+
+  /* Grid 2 kolom di tablet: sidebar kiri 200px + konten utama fleksibel */
+  .portal-grid {
+    grid-template-columns: 200px minmax(0, 1fr);
+  }
+
+  /* Kolom kanan turun ke bawah membentang penuh pada layar tablet */
+  .sidebar-kanan {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1rem;
+  }
+
+  .sidebar-kanan .panel-box.mt-3 {
+    margin-top: 0 !important;
+  }
+}
+
+/* Mode Desktop (>= 992px) */
+@media (min-width: 992px) {
+  /* Grid 3 kolom sesuai spesifikasi: 200px | fleksibel | 220px */
+  .portal-grid {
+    grid-template-columns: 200px minmax(0, 1fr) 220px;
+  }
+
+  /* Kembalikan kolom kanan ke track ketiga */
+  .sidebar-kanan {
+    grid-column: auto;
+    display: block;
+  }
+
+  .sidebar-kanan .panel-box.mt-3 {
+    margin-top: 1rem !important;
+  }
+}
