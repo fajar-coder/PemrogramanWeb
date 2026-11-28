@@ -8,6 +8,22 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+/**
+ * Fungsi helper untuk melakukan encoding HTML yang aman guna mencegah serangan XSS.
+ */
+function escapeHtml(string $value): string
+{
+    return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+}
+
+/**
+ * Memformat angka float menjadi format mata uang Rupiah.
+ */
+function formatRupiah(float $amount): string
+{
+    return 'Rp ' . number_format($amount, 2, ',', '.');
+}
+
 if (!isset($_SESSION['balance']) || !is_numeric($_SESSION['balance'])) {
     $_SESSION['balance'] = 0.0;
 }
@@ -60,15 +76,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $record['created_at'] = date('Y-m-d H:i:s');
                 array_unshift($_SESSION['transactions'], $record);
 
-                $label = match ($validatedType) {
+                $typeLabel = match ($validatedType) {
                     'deposit' => 'Deposit',
                     'withdraw' => 'Penarikan',
                 };
 
                 $feedbackMessage = sprintf(
-                    'Transaksi %s sebesar Rp %s berhasil diproses.',
-                    $label,
-                    number_format($transaction->getAmount(), 2, ',', '.')
+                    'Transaksi %s (%s) sebesar %s berhasil diproses.',
+                    $typeLabel,
+                    $transaction->getId(),
+                    formatRupiah($transaction->getAmount())
                 );
                 $feedbackType = 'success';
             } catch (RuntimeException | InvalidArgumentException $e) {
@@ -78,6 +95,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 }
+
+$currentBalance = (float) $_SESSION['balance'];
+$transactions = $_SESSION['transactions'];
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -94,7 +114,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             padding: 2rem 1rem;
         }
         .container {
-            max-width: 720px;
+            max-width: 780px;
             margin: 0 auto;
             background: #ffffff;
             padding: 2rem;
@@ -105,6 +125,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             margin-top: 0;
             font-size: 1.5rem;
             color: #111827;
+        }
+        h2 {
+            font-size: 1.15rem;
+            margin-top: 2rem;
+            margin-bottom: 0.75rem;
+            color: #111827;
+        }
+        .balance-card {
+            background-color: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 8px;
+            padding: 1.25rem;
+            margin-bottom: 1.5rem;
+        }
+        .balance-label {
+            font-size: 0.9rem;
+            color: #1e40af;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+        .balance-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #1e3a8a;
         }
         .form-group {
             margin-bottom: 1rem;
@@ -151,20 +195,61 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             color: #991b1b;
             border: 1px solid #fca5a5;
         }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 0.5rem;
+        }
+        th, td {
+            text-align: left;
+            padding: 0.75rem;
+            border-bottom: 1px solid #e5e7eb;
+            font-size: 0.95rem;
+        }
+        th {
+            background-color: #f9fafb;
+            font-weight: 600;
+            color: #374151;
+        }
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.6rem;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .badge-deposit {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+        .badge-withdraw {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+        .empty-state {
+            color: #6b7280;
+            font-style: italic;
+            padding: 1rem 0;
+        }
     </style>
 </head>
 <body>
 <div class="container">
     <h1>Sistem Manajemen Keuangan Sederhana</h1>
 
+    <div class="balance-card">
+        <div class="balance-label">Sisa Saldo Saat Ini</div>
+        <div class="balance-value"><?= escapeHtml(formatRupiah($currentBalance)) ?></div>
+    </div>
+
     <?php if ($feedbackMessage !== ''): ?>
-        <div class="alert alert-<?= htmlspecialchars($feedbackType, ENT_QUOTES, 'UTF-8') ?>">
-            <?= htmlspecialchars($feedbackMessage, ENT_QUOTES, 'UTF-8') ?>
+        <div class="alert alert-<?= escapeHtml($feedbackType) ?>">
+            <?= escapeHtml($feedbackMessage) ?>
         </div>
     <?php endif; ?>
 
     <form method="POST" action="">
-        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
+        <input type="hidden" name="csrf_token" value="<?= escapeHtml($_SESSION['csrf_token']) ?>">
 
         <div class="form-group">
             <label for="type">Jenis Transaksi</label>
@@ -181,6 +266,55 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <button type="submit">Proses Transaksi</button>
     </form>
+
+    <h2>Riwayat Transaksi</h2>
+
+    <?php if (count($transactions) === 0): ?>
+        <p class="empty-state">Belum ada transaksi yang tercatat pada sesi ini.</p>
+    <?php else: ?>
+        <table>
+            <thead>
+                <tr>
+                    <th>ID Transaksi</th>
+                    <th>Waktu</th>
+                    <th>Jenis</th>
+                    <th>Jumlah</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($transactions as $item): ?>
+                    <?php
+                    $itemId = (string) ($item['id'] ?? '-');
+                    $itemTime = (string) ($item['created_at'] ?? '-');
+                    $itemType = (string) ($item['type'] ?? '');
+                    $itemAmount = (float) ($item['amount'] ?? 0.0);
+
+                    $badgeClass = match ($itemType) {
+                        'deposit' => 'badge-deposit',
+                        'withdraw' => 'badge-withdraw',
+                        default => '',
+                    };
+
+                    $typeDisplay = match ($itemType) {
+                        'deposit' => 'Deposit',
+                        'withdraw' => 'Penarikan',
+                        default => 'Tidak Diketahui',
+                    };
+                    ?>
+                    <tr>
+                        <td><?= escapeHtml($itemId) ?></td>
+                        <td><?= escapeHtml($itemTime) ?></td>
+                        <td>
+                            <span class="badge <?= escapeHtml($badgeClass) ?>">
+                                <?= escapeHtml($typeDisplay) ?>
+                            </span>
+                        </td>
+                        <td><?= escapeHtml(formatRupiah($itemAmount)) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
 </div>
 </body>
 </html>
