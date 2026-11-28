@@ -164,3 +164,173 @@ Menyimpan rincian setiap judul buku yang dipinjam dalam suatu transaksi sekaligu
 | `tgl_kembali` | `DATE` | — | — | `NULL` | `NULL` | Tanggal aktual buku dikembalikan |
 | `status_kembali` | `ENUM` | `'Dipinjam', 'Kembali', 'Terlambat', 'Hilang'` | — | `NOT NULL` | `'Dipinjam'` | Status sirkulasi item buku |
 | `denda` | `DECIMAL` | `10,2` | — | `NOT NULL` | `0.00` | Nominal denda keterlambatan/kerusakan (Rp) |
+
+---
+
+## 5. Visualisasi Relasi Kunci (ERD)
+
+### 5.1 Diagram Mermaid ERD
+
+```mermaid
+erDiagram
+    MAHASISWA ||--o{ PEMINJAMAN : "melakukan"
+    PENERBIT ||--o{ BUKU : "menerbitkan"
+    PEMINJAMAN ||--|{ DETAIL_PEMINJAMAN : "memiliki"
+    BUKU ||--o{ DETAIL_PEMINJAMAN : "tercatat_dalam"
+
+    MAHASISWA {
+        varchar nim PK
+        varchar nama_mahasiswa
+        varchar email_mahasiswa UK
+        varchar prodi
+        year angkatan
+        enum status_aktif
+    }
+
+    PENERBIT {
+        int id_penerbit PK
+        varchar nama_penerbit
+        varchar kota_penerbit
+        varchar email_penerbit
+        varchar no_telepon
+    }
+
+    BUKU {
+        char isbn PK
+        int id_penerbit FK
+        varchar judul_buku
+        varchar penulis
+        year tahun_terbit
+        varchar kategori
+        int stok_tersedia
+    }
+
+    PEMINJAMAN {
+        varchar kode_pinjam PK
+        varchar nim FK
+        date tgl_pinjam
+        date tgl_jatuh_tempo
+        varchar keterangan
+    }
+
+    DETAIL_PEMINJAMAN {
+        int id_detail PK
+        varchar kode_pinjam FK
+        char isbn FK
+        tinyint qty_pinjam
+        date tgl_kembali
+        enum status_kembali
+        decimal denda
+    }
+```
+
+### 5.2 Diagram Alur Relasi Kunci (Teks)
+
+```text
+[MAHASISWA] (PK: nim)
+      │ 1
+      │ melakukan transaksi
+      ▼ 0..*
+[PEMINJAMAN] (PK: kode_pinjam, FK: nim)
+      │ 1
+      │ memuat rincian item
+      ▼ 1..*
+[DETAIL_PEMINJAMAN] (PK: id_detail, FK: kode_pinjam, FK: isbn)
+      ▲ 0..*
+      │ direferensikan oleh
+      │ 1
+[BUKU] (PK: isbn, FK: id_penerbit)
+      ▲ 0..*
+      │ diterbitkan oleh
+      │ 1
+[PENERBIT] (PK: id_penerbit)
+```
+
+---
+
+## 6. Referensi Implementasi DDL SQL (MySQL / MariaDB)
+
+Berikut adalah skrip DDL (*Data Definition Language*) standar yang sesuai dengan rancangan 3NF di atas dan siap dijalankan pada sistem manajemen basis data relasional:
+
+```sql
+CREATE DATABASE IF NOT EXISTS db_elibrary_kampus
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE db_elibrary_kampus;
+
+CREATE TABLE mahasiswa (
+  nim VARCHAR(15) NOT NULL,
+  nama_mahasiswa VARCHAR(100) NOT NULL,
+  email_mahasiswa VARCHAR(100) NOT NULL,
+  prodi VARCHAR(80) NOT NULL,
+  angkatan YEAR NOT NULL,
+  status_aktif ENUM('Aktif', 'Cuti', 'Nonaktif') NOT NULL DEFAULT 'Aktif',
+  PRIMARY KEY (nim),
+  UNIQUE KEY uq_mahasiswa_email (email_mahasiswa)
+) ENGINE=InnoDB;
+
+CREATE TABLE penerbit (
+  id_penerbit INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  nama_penerbit VARCHAR(100) NOT NULL,
+  kota_penerbit VARCHAR(60) NOT NULL,
+  email_penerbit VARCHAR(100) NULL,
+  no_telepon VARCHAR(20) NULL,
+  PRIMARY KEY (id_penerbit)
+) ENGINE=InnoDB;
+
+CREATE TABLE buku (
+  isbn CHAR(13) NOT NULL,
+  id_penerbit INT UNSIGNED NOT NULL,
+  judul_buku VARCHAR(150) NOT NULL,
+  penulis VARCHAR(120) NOT NULL,
+  tahun_terbit YEAR NOT NULL,
+  kategori VARCHAR(50) NOT NULL,
+  stok_tersedia INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (isbn),
+  KEY idx_buku_penerbit (id_penerbit),
+  CONSTRAINT fk_buku_penerbit
+    FOREIGN KEY (id_penerbit) REFERENCES penerbit (id_penerbit)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+CREATE TABLE peminjaman (
+  kode_pinjam VARCHAR(20) NOT NULL,
+  nim VARCHAR(15) NOT NULL,
+  tgl_pinjam DATE NOT NULL,
+  tgl_jatuh_tempo DATE NOT NULL,
+  keterangan VARCHAR(255) NULL,
+  PRIMARY KEY (kode_pinjam),
+  KEY idx_peminjaman_nim (nim),
+  CONSTRAINT fk_peminjaman_mahasiswa
+    FOREIGN KEY (nim) REFERENCES mahasiswa (nim)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+  CONSTRAINT chk_tanggal_pinjam
+    CHECK (tgl_jatuh_tempo >= tgl_pinjam)
+) ENGINE=InnoDB;
+
+CREATE TABLE detail_peminjaman (
+  id_detail INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  kode_pinjam VARCHAR(20) NOT NULL,
+  isbn CHAR(13) NOT NULL,
+  qty_pinjam TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  tgl_kembali DATE NULL,
+  status_kembali ENUM('Dipinjam', 'Kembali', 'Terlambat', 'Hilang') NOT NULL DEFAULT 'Dipinjam',
+  denda DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+  PRIMARY KEY (id_detail),
+  UNIQUE KEY uq_pinjam_buku (kode_pinjam, isbn),
+  KEY idx_detail_isbn (isbn),
+  CONSTRAINT fk_detail_peminjaman
+    FOREIGN KEY (kode_pinjam) REFERENCES peminjaman (kode_pinjam)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE,
+  CONSTRAINT fk_detail_buku
+    FOREIGN KEY (isbn) REFERENCES buku (isbn)
+    ON UPDATE CASCADE
+    ON DELETE RESTRICT,
+  CONSTRAINT chk_qty_pinjam CHECK (qty_pinjam >= 1),
+  CONSTRAINT chk_denda_non_negatif CHECK (denda >= 0.00)
+) ENGINE=InnoDB;
+```
