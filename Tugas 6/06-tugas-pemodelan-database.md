@@ -38,3 +38,60 @@ Berdasarkan analisis kebutuhan, sistem terdiri atas **4 entitas inti** (dengan e
 - **`penerbit` (1) —— (0..N) `buku`:** Satu penerbit dapat menerbitkan nol atau banyak buku.
 - **`peminjaman` (1) —— (1..N) `detail_peminjaman`:** Setiap transaksi peminjaman wajib memuat minimal satu item buku.
 - **`buku` (1) —— (0..N) `detail_peminjaman`:** Satu judul buku dapat muncul pada banyak catatan riwayat detail peminjaman.
+
+---
+
+## 3. Simulasi Normalisasi (UNF → 1NF → 2NF → 3NF)
+
+### Tahap 0: Unnormalized Form (UNF)
+
+Pada kondisi awal, seluruh catatan peminjaman dicatat dalam satu lembar log tunggal dengan atribut bernilai jamak (*repeating groups*) ketika mahasiswa meminjam lebih dari satu buku dalam satu transaksi.
+
+| kode_pinjam | tgl_pinjam | tgl_jatuh_tempo | nim | nama_mahasiswa | prodi | daftar_buku (isbn, judul_buku, id_penerbit, nama_penerbit, kota_penerbit, qty, status_kembali, denda) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `PJM-001` | `2026-09-28` | `2026-10-05` | `D121241001` | Andi Pratama | Teknik Informatika | • `9786020321110`, *Basis Data Lanjut*, `10`, Informatika, Bandung, `1`, `Kembali`, `0`<br>• `9786020322226`, *Algoritma C++*, `10`, Informatika, Bandung, `1`, `Dipinjam`, `0` |
+| `PJM-002` | `2026-09-29` | `2026-10-06` | `D121241001` | Andi Pratama | Teknik Informatika | • `9789792953121`, *Pemrograman Web*, `20`, Andi Publisher, Yogyakarta, `1`, `Dipinjam`, `0` |
+
+**Permasalahan UNF:** Terdapat *repeating groups* pada kolom `daftar_buku`, duplikasi identitas mahasiswa dan penerbit, serta rentan terhadap anomali penyisipan (*insert*), pembaruan (*update*), dan penghapusan (*delete*).
+
+---
+
+### Tahap 1: First Normal Form (1NF)
+
+**Syarat 1NF:** Menghilangkan seluruh *repeating groups* sehingga setiap sel menyimpan nilai atomik dan menentukan *composite Primary Key* sementara `(kode_pinjam, isbn)`.
+
+| kode_pinjam (PK) | isbn (PK) | tgl_pinjam | tgl_jatuh_tempo | nim | nama_mahasiswa | prodi | judul_buku | id_penerbit | nama_penerbit | kota_penerbit | qty_pinjam | status_kembali | denda |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `PJM-001` | `9786020321110` | `2026-09-28` | `2026-10-05` | `D121241001` | Andi Pratama | Teknik Informatika | Basis Data Lanjut | `10` | Informatika | Bandung | `1` | `Kembali` | `0` |
+| `PJM-001` | `9786020322226` | `2026-09-28` | `2026-10-05` | `D121241001` | Andi Pratama | Teknik Informatika | Algoritma C++ | `10` | Informatika | Bandung | `1` | `Dipinjam` | `0` |
+| `PJM-002` | `9789792953121` | `2026-09-29` | `2026-10-06` | `D121241001` | Andi Pratama | Teknik Informatika | Pemrograman Web | `20` | Andi Publisher | Yogyakarta | `1` | `Dipinjam` | `0` |
+
+**Permasalahan 1NF (Partial Dependency):**
+- Atribut `tgl_pinjam`, `tgl_jatuh_tempo`, `nim`, `nama_mahasiswa`, dan `prodi` hanya bergantung pada sebagian kunci (`kode_pinjam`).
+- Atribut `judul_buku`, `id_penerbit`, `nama_penerbit`, dan `kota_penerbit` hanya bergantung pada sebagian kunci (`isbn`).
+
+---
+
+### Tahap 2: Second Normal Form (2NF)
+
+**Syarat 2NF:** Sudah memenuhi 1NF dan menghilangkan seluruh ketergantungan parsial (*partial dependency*) dengan memisahkan entitas berdasarkan determinan utamanya:
+
+1. **Relasi `peminjaman_2nf`:** `(kode_pinjam [PK], tgl_pinjam, tgl_jatuh_tempo, nim, nama_mahasiswa, email_mahasiswa, prodi)`
+2. **Relasi `buku_2nf`:** `(isbn [PK], judul_buku, penulis, tahun_terbit, kategori, stok_tersedia, id_penerbit, nama_penerbit, kota_penerbit)`
+3. **Relasi `detail_peminjaman`:** `(id_detail [PK], kode_pinjam [FK], isbn [FK], qty_pinjam, tgl_kembali, status_kembali, denda)`
+
+**Permasalahan 2NF (Transitive Dependency):**
+- Pada `peminjaman_2nf`: `kode_pinjam → nim → {nama_mahasiswa, email_mahasiswa, prodi}` (data mahasiswa bergantung secara transitif melalui `nim`).
+- Pada `buku_2nf`: `isbn → id_penerbit → {nama_penerbit, kota_penerbit}` (data penerbit bergantung secara transitif melalui `id_penerbit`).
+
+---
+
+### Tahap 3: Third Normal Form (3NF)
+
+**Syarat 3NF:** Sudah memenuhi 2NF dan seluruh atribut non-kunci tidak memiliki ketergantungan transitif (*transitive dependency*) terhadap Primary Key. Atribut mahasiswa dan penerbit dipisahkan menjadi tabel master mandiri:
+
+1. **`mahasiswa`** (`nim` PK, `nama_mahasiswa`, `email_mahasiswa`, `prodi`, `angkatan`, `status_aktif`)
+2. **`penerbit`** (`id_penerbit` PK, `nama_penerbit`, `kota_penerbit`, `email_penerbit`, `no_telepon`)
+3. **`buku`** (`isbn` PK, `id_penerbit` FK, `judul_buku`, `penulis`, `tahun_terbit`, `kategori`, `stok_tersedia`)
+4. **`peminjaman`** (`kode_pinjam` PK, `nim` FK, `tgl_pinjam`, `tgl_jatuh_tempo`, `keterangan`)
+5. **`detail_peminjaman`** (`id_detail` PK, `kode_pinjam` FK, `isbn` FK, `qty_pinjam`, `tgl_kembali`, `status_kembali`, `denda`)
