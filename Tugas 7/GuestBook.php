@@ -5,8 +5,8 @@ declare(strict_types=1);
 /**
  * Kelas GuestBook
  *
- * Mengelola koneksi basis data PDO dan skema tabel `buku_tamu`
- * untuk modul buku tamu digital perpustakaan.
+ * Mengelola koneksi basis data PDO, validasi masukan, penyimpanan,
+ * dan pengambilan data buku tamu perpustakaan secara aman.
  *
  * Skema SQL Tabel `buku_tamu`:
  * CREATE TABLE IF NOT EXISTS buku_tamu (
@@ -108,6 +108,96 @@ class GuestBook
         }
 
         $this->pdo->exec($sql);
+    }
+
+    /**
+     * Memvalidasi masukan formulir buku tamu sesuai ketentuan spesifikasi.
+     *
+     * @param string $nama  Nama pengunjung.
+     * @param string $email Alamat email pengunjung.
+     * @param string $pesan Isi pesan pengunjung.
+     *
+     * @return array<string, string> Daftar pesan galat per kolom (kosong jika valid).
+     */
+    public function validateInput(string $nama, string $email, string $pesan): array
+    {
+        $errors = [];
+
+        $cleanNama  = trim($nama);
+        $cleanEmail = trim($email);
+        $cleanPesan = trim($pesan);
+
+        if ($cleanNama === '') {
+            $errors['nama'] = 'Nama pengunjung tidak boleh kosong.';
+        } elseif (mb_strlen($cleanNama, 'UTF-8') > 100) {
+            $errors['nama'] = 'Nama pengunjung maksimal 100 karakter.';
+        }
+
+        if ($cleanEmail === '') {
+            $errors['email'] = 'Alamat email wajib diisi.';
+        } elseif (filter_var($cleanEmail, FILTER_VALIDATE_EMAIL) === false) {
+            $errors['email'] = 'Format alamat email tidak valid.';
+        } elseif (mb_strlen($cleanEmail, 'UTF-8') > 150) {
+            $errors['email'] = 'Alamat email maksimal 150 karakter.';
+        }
+
+        if ($cleanPesan === '') {
+            $errors['pesan'] = 'Pesan buku tamu wajib diisi.';
+        } elseif (mb_strlen($cleanPesan, 'UTF-8') < 5) {
+            $errors['pesan'] = 'Pesan harus terdiri dari minimal 5 karakter.';
+        }
+
+        return $errors;
+    }
+
+    /**
+     * Menyimpan entri buku tamu baru menggunakan prepared statement INSERT.
+     *
+     * @param string $nama  Nama pengunjung.
+     * @param string $email Alamat email pengunjung.
+     * @param string $pesan Isi pesan pengunjung.
+     *
+     * @return bool True jika data berhasil disimpan.
+     *
+     * @throws InvalidArgumentException Jika data masukan tidak lolos validasi.
+     * @throws PDOException             Jika eksekusi query gagal.
+     */
+    public function addEntry(string $nama, string $email, string $pesan): bool
+    {
+        $errors = $this->validateInput($nama, $email, $pesan);
+        if (!empty($errors)) {
+            throw new InvalidArgumentException(implode(' ', $errors));
+        }
+
+        $sql = 'INSERT INTO buku_tamu (nama, email, pesan, tanggal_kirim)
+                VALUES (:nama, :email, :pesan, NOW())';
+
+        $stmt = $this->pdo->prepare($sql);
+
+        return $stmt->execute([
+            ':nama'  => trim($nama),
+            ':email' => trim($email),
+            ':pesan' => trim($pesan),
+        ]);
+    }
+
+    /**
+     * Mengambil seluruh daftar entri buku tamu menggunakan prepared statement SELECT.
+     *
+     * @return array<int, array<string, mixed>> Daftar entri diurutkan dari terbaru.
+     *
+     * @throws PDOException Jika eksekusi query gagal.
+     */
+    public function getAllEntries(): array
+    {
+        $sql = 'SELECT id, nama, email, pesan, tanggal_kirim
+                FROM buku_tamu
+                ORDER BY tanggal_kirim DESC, id DESC';
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute();
+
+        return $stmt->fetchAll();
     }
 
     /**
